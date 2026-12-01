@@ -1,7 +1,7 @@
 require('dotenv').config();
 const app = require('./app');
 const db = require('./config/db');
-const bcrypt = require('bcrypt'); // Importa o bcrypt para criptografar a senha
+const bcrypt = require('bcryptjs'); // Importa o bcrypt para criptografar a senha
 
 const PORT = process.env.PORT || 3000;
 

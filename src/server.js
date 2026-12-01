@@ -1,15 +1,13 @@
 require('dotenv').config();
 const app = require('./app');
 const db = require('./config/db');
+const bcrypt = require('bcryptjs');
 
 const PORT = process.env.PORT || 3000;
 
 async function inicializarBanco() {
   try {
-    // 1. Ativa a extensão pgcrypto para usar a função crypt()
-    await db.query(`CREATE EXTENSION IF NOT EXISTS pgcrypto;`);
-
-    // 2. Cria a tabela users (nome correto, em inglês)
+    // 1. Cria a tabela users
     await db.query(`
       CREATE TABLE IF NOT EXISTS users (
         id SERIAL PRIMARY KEY,
@@ -21,7 +19,7 @@ async function inicializarBanco() {
       );
     `);
 
-    // 3. Cria a tabela services
+    // 2. Cria a tabela services
     await db.query(`
       CREATE TABLE IF NOT EXISTS services (
         id SERIAL PRIMARY KEY,
@@ -34,22 +32,34 @@ async function inicializarBanco() {
       );
     `);
 
+    // 3. Cria a tabela contact_messages (para o formulário de agendamento)
+    await db.query(`
+      CREATE TABLE IF NOT EXISTS contact_messages (
+        id SERIAL PRIMARY KEY,
+        name VARCHAR(255) NOT NULL,
+        email VARCHAR(255) NOT NULL,
+        phone VARCHAR(50) NOT NULL,
+        service VARCHAR(255) NOT NULL,
+        message TEXT,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
     console.log('[db] ✅ Tabelas criadas/verificadas com sucesso!');
 
-    // 4. Cria/recria o administrador
+    // 4. Cria/recria o administrador usando bcryptjs
     const adminEmail = process.env.ADMIN_EMAIL || 'admin@studiobrow.com';
     const adminPassword = process.env.ADMIN_PASSWORD || 'Admin123!';
     
-    // Apaga o admin se já existir (para garantir a senha correta)
-    await db.query('DELETE FROM users WHERE email = $1', [adminEmail]);
+    const salt = await bcrypt.genSalt(10);
+    const hash = await bcrypt.hash(adminPassword, salt);
 
-    // Insere o admin com a senha criptografada corretamente
+    await db.query('DELETE FROM users WHERE email = $1', [adminEmail]);
     await db.query(
-      `INSERT INTO users (name, email, password_hash, role) 
-       VALUES ($1, $2, crypt($3, gen_salt('bf')), 'admin')`,
-      ['Administrador', adminEmail, adminPassword]
+      'INSERT INTO users (name, email, password_hash, role) VALUES ($1, $2, $3, $4)',
+      ['Administrador', adminEmail, hash, 'admin']
     );
-    console.log(`[db] ✅ Admin (${adminEmail}) recriado com a senha correta!`);
+    console.log(`[db] ✅ Admin (${adminEmail}) recriado com a senha criptografada via bcryptjs!`);
 
   } catch (err) {
     console.error('[db] ❌ Erro ao inicializar banco:', err.message);
@@ -61,7 +71,6 @@ async function inicializarBanco() {
     await db.query('SELECT 1');
     console.log('[db] conectado com sucesso');
 
-    // Roda a inicialização antes de subir o servidor
     await inicializarBanco();
 
     app.listen(PORT, () => {

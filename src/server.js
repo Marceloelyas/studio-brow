@@ -36,22 +36,20 @@ async function inicializarBanco() {
 
     console.log('[db] ✅ Tabelas criadas/verificadas com sucesso!');
 
-    // 4. Cria o administrador
+    // 4. Cria/recria o administrador
     const adminEmail = process.env.ADMIN_EMAIL || 'admin@studiobrow.com';
     const adminPassword = process.env.ADMIN_PASSWORD || 'Admin123!';
     
-    const res = await db.query('SELECT * FROM users WHERE email = $1', [adminEmail]);
-    
-    if (res.rows.length === 0) {
-      await db.query(
-        `INSERT INTO users (name, email, password_hash, role) 
-         VALUES ($1, $2, crypt($3, gen_salt('bf')), 'admin')`,
-        ['Administrador', adminEmail, adminPassword]
-      );
-      console.log(`[db] ✅ Admin (${adminEmail}) criado com sucesso!`);
-    } else {
-      console.log('[db] Usuário admin já existe no banco.');
-    }
+    // Apaga o admin se já existir (para garantir a senha correta)
+    await db.query('DELETE FROM users WHERE email = $1', [adminEmail]);
+
+    // Insere o admin com a senha criptografada corretamente
+    await db.query(
+      `INSERT INTO users (name, email, password_hash, role) 
+       VALUES ($1, $2, crypt($3, gen_salt('bf')), 'admin')`,
+      ['Administrador', adminEmail, adminPassword]
+    );
+    console.log(`[db] ✅ Admin (${adminEmail}) recriado com a senha correta!`);
 
   } catch (err) {
     console.error('[db] ❌ Erro ao inicializar banco:', err.message);

@@ -9,7 +9,7 @@ async function inicializarBanco() {
     // 1. Ativa a extensão pgcrypto para usar a função crypt()
     await db.query(`CREATE EXTENSION IF NOT EXISTS pgcrypto;`);
 
-    // 2. Cria a tabela users
+    // 2. Cria a tabela users (nome correto, em inglês)
     await db.query(`
       CREATE TABLE IF NOT EXISTS users (
         id SERIAL PRIMARY KEY,
@@ -36,7 +36,7 @@ async function inicializarBanco() {
 
     console.log('[db] ✅ Tabelas criadas/verificadas com sucesso!');
 
-    // 4. Cria o administrador usando a função crypt do Postgres
+    // 4. Cria o administrador
     const adminEmail = process.env.ADMIN_EMAIL || 'admin@studiobrow.com';
     const adminPassword = process.env.ADMIN_PASSWORD || 'Admin123!';
     
